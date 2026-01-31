@@ -1,22 +1,53 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterView, useRouter, useRoute } from 'vue-router'
-import { Search, User as UserIcon } from '@element-plus/icons-vue'
+import { Search, Menu } from '@element-plus/icons-vue'
 import MiniPlayer from './components/MiniPlayer.vue'
+import Sidebar from './components/Sidebar.vue'
 import { usePlayerStore } from './stores/player'
-import { musicApi } from './services/musicApi'
+import { useUserStore } from './stores/user'
 
 const router = useRouter()
 const route = useRoute()
 const playerStore = usePlayerStore()
+const userStore = useUserStore()
 const searchQuery = ref('')
 const audioRef = ref<HTMLAudioElement | null>(null)
+const sidebarOpen = ref(false)
+const touchStart = ref({ x: 0, y: 0 })
 
-// 路由状态判断
 const isPlayerPage = computed(() => route.name === 'player')
-const showHeader = computed(() => route.name === 'home')
+const showHeader = computed(() => route.name === 'home' || route.name === 'search')
 const isLoginPage = computed(() => route.name === 'login')
-const isLoggedIn = computed(() => !!musicApi.getCookie())
+
+function toggleSidebar() {
+  sidebarOpen.value = !sidebarOpen.value
+}
+
+function handleTouchStart(e: TouchEvent) {
+  touchStart.value = {
+    x: e.touches[0]?.clientX || 0,
+    y: e.touches[0]?.clientY || 0
+  }
+}
+
+function handleTouchEnd(e: TouchEvent) {
+  const touchEnd = {
+    x: e.changedTouches[0]?.clientX || 0,
+    y: e.changedTouches[0]?.clientY || 0
+  }
+  
+  const deltaX = touchEnd.x - touchStart.value.x
+  const deltaY = touchEnd.y - touchStart.value.y
+  
+  if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
+    if (deltaX > 0 && touchStart.value.x < 30) {
+      sidebarOpen.value = true
+    } else if (deltaX < 0 && sidebarOpen.value) {
+      sidebarOpen.value = false
+    }
+  }
+}
 
 // 播放音频并处理URL过期
 async function playAudio() {
@@ -45,9 +76,19 @@ function handleSearch() {
   router.push('/search')
 }
 
+// 导航到个人中心
+function handleProfile() {
+  router.push('/profile')
+}
+
 // 导航到登录页
 function handleLogin() {
   router.push('/login')
+}
+
+// 导航到排行榜
+function handleRanking() {
+  router.push('/ranking')
 }
 
 // 监听歌曲URL变化并自动播放
@@ -165,6 +206,8 @@ onMounted(() => {
       playAudio()
     }
   }
+  
+  userStore.checkLoginStatus()
 })
 
 // 卸载前移除事件监听
@@ -179,18 +222,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app">
+  <div class="app" @touchstart="handleTouchStart" @touchend="handleTouchEnd">
     <audio ref="audioRef" style="display: none"></audio>
+    <Sidebar :is-open="sidebarOpen" @close="sidebarOpen = false" />
     <div class="main-content">
       <header v-if="showHeader" class="header">
-        <h1 class="logo">Music</h1>
+        <div class="header-left">
+          <button class="menu-button" @click="toggleSidebar">
+            <Menu class="menu-icon" />
+          </button>
+          <h1 class="logo" @click="router.push('/')">Music</h1>
+        </div>
         <div class="header-actions">
           <div class="search-box" @click="handleSearch">
             <Search class="search-icon" />
             <span class="search-placeholder">搜索歌曲、歌手...</span>
           </div>
-          <button class="login-btn" v-if="!isLoggedIn" @click="handleLogin">
-            <UserIcon />
+          <button v-if="userStore.isLoggedIn" class="user-btn" @click="handleProfile">
+            <img v-if="userStore.profile?.avatarUrl" :src="userStore.profile.avatarUrl" alt="avatar" class="user-avatar" />
+            <span v-else>我的</span>
+          </button>
+          <button v-else class="login-btn" @click="handleLogin">
             <span>登录</span>
           </button>
         </div>
@@ -238,6 +290,40 @@ body {
   z-index: 100;
 }
 
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-button {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.menu-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: scale(1.05);
+}
+
+.menu-button:active {
+  transform: scale(0.95);
+}
+
+.menu-icon {
+  width: 20px;
+  height: 20px;
+  fill: #fff;
+}
+
 .header-actions {
   display: flex;
   align-items: center;
@@ -251,6 +337,23 @@ body {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  cursor: pointer;
+}
+
+.nav-item {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+  transition: color 0.2s ease;
+  padding: 4px 8px;
+}
+
+.nav-item:hover {
+  color: #fff;
+}
+
+.nav-item:active {
+  color: rgba(255, 255, 255, 0.5);
 }
 
 .search-box {
@@ -284,6 +387,7 @@ body {
   color: rgba(255, 255, 255, 0.5);
 }
 
+.user-btn,
 .login-btn {
   padding: 9px 16px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -294,25 +398,33 @@ body {
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  gap: 6px;
   white-space: nowrap;
   box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
 }
 
+.user-btn:hover,
 .login-btn:hover {
   transform: scale(1.05);
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
+.user-btn:active,
 .login-btn:active {
   transform: scale(0.98);
 }
 
-.login-btn :deep(svg) {
-  width: 16px;
-  height: 16px;
+.user-btn {
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .fade-enter-active,

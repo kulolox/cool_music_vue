@@ -1,98 +1,45 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { User, Lock, Switch } from '@element-plus/icons-vue'
+import { User, Lock, Message, Switch } from '@element-plus/icons-vue'
 import { musicApi } from '../services/musicApi'
-import QRCode from 'qrcode'
 
 const router = useRouter()
-const loginMethod = ref<'account' | 'qr'>('account')
+const loginMethod = ref<'password' | 'captcha'>('password')
 
-const accountForm = ref({
+const passwordForm = ref({
   phone: '',
   password: ''
 })
 
-const loading = ref(false)
-const errorMessage = ref('')
-const qrCodeUrl = ref('')
-const qrStatus = ref<'init' | 'waiting' | 'scanned' | 'success' | 'expired'>('init')
-const qrCheckTimer = ref<number | null>(null)
-const qrKey = ref('')
-
-onMounted(() => {
-  if (loginMethod.value === 'qr') {
-    generateQrCode()
-  }
+const captchaForm = ref({
+  phone: '',
+  captcha: ''
 })
+
+const loading = ref(false)
+const sendingCaptcha = ref(false)
+const countdown = ref(0)
+const errorMessage = ref('')
+const captchaTimer = ref<number | null>(null)
+
+onMounted(() => {})
 
 onBeforeUnmount(() => {
-  if (qrCheckTimer.value) {
-    clearInterval(qrCheckTimer.value)
+  if (captchaTimer.value) {
+    clearInterval(captchaTimer.value)
   }
 })
 
-async function generateQrCode() {
-  try {
-    qrStatus.value = 'init'
-    const keyData = await musicApi.getQrKey()
-    if (keyData?.unikey) {
-      qrKey.value = keyData.unikey
-      const loginUrl = `https://music.163.com/login?codekey=${keyData.unikey}`
-      qrCodeUrl.value = await QRCode.toDataURL(loginUrl)
-      qrStatus.value = 'waiting'
-      startQrCheck(keyData.unikey)
-    }
-  } catch (error) {
-    console.error('Failed to generate QR code:', error)
-    errorMessage.value = '二维码生成失败，请重试'
-    qrStatus.value = 'init'
-  }
-}
-
-function stopQrCheck() {
-  if (qrCheckTimer.value) {
-    clearInterval(qrCheckTimer.value)
-    qrCheckTimer.value = null
-  }
-}
-
-function startQrCheck(unikey: string) {
-  stopQrCheck()
-
-  qrCheckTimer.value = setInterval(async () => {
-    try {
-      const result = await musicApi.checkQrStatus(unikey)
-      
-      if (result.code === 802 && qrStatus.value !== 'scanned') {
-        qrStatus.value = 'scanned'
-      } else if (result.code === 803) {
-        qrStatus.value = 'success'
-        stopQrCheck()
-        await handleLoginSuccess(result)
-      } else if (result.code === 800) {
-        qrStatus.value = 'expired'
-        stopQrCheck()
-      }
-    } catch (error) {
-      console.error('QR check error:', error)
-    }
-  }, 2000)
-}
-
-async function handleLoginSuccess(result: any) {
-  try {
-    await musicApi.saveLoginToken(result)
-    router.push('/')
-  } catch (error) {
-    console.error('Failed to save login:', error)
-    errorMessage.value = '登录成功但保存失败，请重试'
-  }
-}
-
-async function handleAccountLogin() {
-  if (!accountForm.value.phone || !accountForm.value.password) {
+async function handlePasswordLogin() {
+  if (!passwordForm.value.phone || !passwordForm.value.password) {
     errorMessage.value = '请输入手机号和密码'
+    return
+  }
+
+  const phoneRegex = /^1[3-9]\d{9}$/
+  if (!phoneRegex.test(passwordForm.value.phone)) {
+    errorMessage.value = '请输入正确的手机号'
     return
   }
 
@@ -101,12 +48,15 @@ async function handleAccountLogin() {
 
   try {
     const result = await musicApi.loginWithPhone(
-      accountForm.value.phone,
-      accountForm.value.password
+      passwordForm.value.phone,
+      passwordForm.value.password
     )
 
     if (result.code === 200) {
-      await handleLoginSuccess(result)
+      if (result.cookie) {
+        localStorage.setItem('music_cookie', result.cookie)
+      }
+      router.push('/')
     } else {
       errorMessage.value = result.message || '登录失败，请检查账号密码'
     }
@@ -118,21 +68,97 @@ async function handleAccountLogin() {
   }
 }
 
-function switchMethod(method: 'account' | 'qr') {
-  loginMethod.value = method
+async function sendCaptchaCode() {
+  if (!captchaForm.value.phone) {
+    errorMessage.value = '请输入手机号'
+    return
+  }
+
+  const phoneRegex = /^1[3-9]\d{9}$/
+  if (!phoneRegex.test(captchaForm.value.phone)) {
+    errorMessage.value = '请输入正确的手机号'
+    return
+  }
+
+  if (countdown.value > 0) {
+    return
+  }
+
+  sendingCaptcha.value = true
   errorMessage.value = ''
-  
-  if (method === 'qr') {
-    stopQrCheck()
-    generateQrCode()
-  } else {
-    stopQrCheck()
+
+  try {
+    const success = await musicApi.sendCaptcha(captchaForm.value.phone)
+    if (success) {
+      startCountdown()
+      errorMessage.value = ''
+    } else {
+      errorMessage.value = '发送验证码失败，请稍后重试'
+    }
+  } catch (error: any) {
+    console.error('Send captcha error:', error)
+    errorMessage.value = error.message || '发送验证码失败'
+  } finally {
+    sendingCaptcha.value = false
   }
 }
 
-function refreshQrCode() {
-  stopQrCheck()
-  generateQrCode()
+function startCountdown() {
+  countdown.value = 60
+  captchaTimer.value = setInterval(() => {
+    countdown.value--
+    if (countdown.value <= 0) {
+      clearInterval(captchaTimer.value!)
+      captchaTimer.value = null
+    }
+  }, 1000)
+}
+
+async function handleCaptchaLogin() {
+  if (!captchaForm.value.phone || !captchaForm.value.captcha) {
+    errorMessage.value = '请输入手机号和验证码'
+    return
+  }
+
+  const phoneRegex = /^1[3-9]\d{9}$/
+  if (!phoneRegex.test(captchaForm.value.phone)) {
+    errorMessage.value = '请输入正确的手机号'
+    return
+  }
+
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    const result = await musicApi.loginWithCaptcha(
+      captchaForm.value.phone,
+      captchaForm.value.captcha
+    )
+
+    if (result.code === 200) {
+      if (result.cookie) {
+        localStorage.setItem('music_cookie', result.cookie)
+      }
+      router.push('/')
+    } else {
+      errorMessage.value = result.message || '登录失败，请检查验证码'
+    }
+  } catch (error: any) {
+    console.error('Login error:', error)
+    errorMessage.value = error.message || '登录失败，请稍后重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+function switchMethod(method: 'password' | 'captcha') {
+  loginMethod.value = method
+  errorMessage.value = ''
+  if (captchaTimer.value) {
+    clearInterval(captchaTimer.value)
+    captchaTimer.value = null
+    countdown.value = 0
+  }
 }
 
 function goToHome() {
@@ -151,27 +177,27 @@ function goToHome() {
       <div class="login-tabs">
         <button
           class="tab-btn"
-          :class="{ active: loginMethod === 'account' }"
-          @click="switchMethod('account')"
+          :class="{ active: loginMethod === 'password' }"
+          @click="switchMethod('password')"
         >
-          账号登录
+          密码登录
         </button>
         <button
           class="tab-btn"
-          :class="{ active: loginMethod === 'qr' }"
-          @click="switchMethod('qr')"
+          :class="{ active: loginMethod === 'captcha' }"
+          @click="switchMethod('captcha')"
         >
-          扫码登录
+          验证码登录
         </button>
       </div>
 
       <div class="login-content">
-        <div v-if="loginMethod === 'account'" class="account-form">
+        <div v-if="loginMethod === 'password'" class="account-form">
           <div class="form-item">
             <div class="input-wrapper">
               <User class="input-icon" />
               <input
-                v-model="accountForm.phone"
+                v-model="passwordForm.phone"
                 type="tel"
                 placeholder="手机号码"
                 class="form-input"
@@ -184,7 +210,7 @@ function goToHome() {
             <div class="input-wrapper">
               <Lock class="input-icon" />
               <input
-                v-model="accountForm.password"
+                v-model="passwordForm.password"
                 type="password"
                 placeholder="密码"
                 class="form-input"
@@ -199,48 +225,58 @@ function goToHome() {
           <button
             class="login-btn"
             :class="{ loading }"
-            @click="handleAccountLogin"
+            @click="handlePasswordLogin"
             :disabled="loading"
           >
             {{ loading ? '登录中...' : '登录' }}
           </button>
         </div>
 
-        <div v-else class="qr-form">
-          <div class="qr-wrapper">
-            <div v-if="qrStatus === 'expired'" class="qr-expired">
-              <div class="expired-mask">
-                <Switch class="refresh-icon" @click="refreshQrCode" />
-                <p>二维码已过期</p>
-                <button class="refresh-btn" @click="refreshQrCode">刷新</button>
-              </div>
+        <div v-else class="captcha-form">
+          <div class="form-item">
+            <div class="input-wrapper">
+              <User class="input-icon" />
+              <input
+                v-model="captchaForm.phone"
+                type="tel"
+                placeholder="手机号码"
+                class="form-input"
+                maxlength="11"
+              />
             </div>
-            
-            <div v-if="qrStatus === 'scanned'" class="qr-scanned">
-              <div class="scanned-mask">
-                <p>扫描成功</p>
-                <p>请在手机上确认</p>
-              </div>
-            </div>
-
-            <div v-if="qrStatus === 'success'" class="qr-success">
-              <div class="success-mask">
-                <p>登录成功!</p>
-              </div>
-            </div>
-
-            <img v-if="qrStatus === 'waiting' && qrCodeUrl" :src="qrCodeUrl" alt="QR Code" class="qr-image" />
-            <div v-if="qrStatus === 'init'" class="qr-loading">生成二维码中...</div>
           </div>
 
-          <div class="qr-tips">
-            <p v-if="qrStatus === 'waiting'">请使用网易云音乐APP扫码登录</p>
-            <p v-else-if="qrStatus === 'scanned'" class="scanned-tip">请在手机上确认登录</p>
-            <p v-else-if="qrStatus === 'expired'" class="expired-tip">二维码已过期，请刷新</p>
+          <div class="form-item">
+            <div class="input-wrapper">
+              <Message class="input-icon" />
+              <input
+                v-model="captchaForm.captcha"
+                type="text"
+                placeholder="验证码"
+                class="form-input"
+                maxlength="6"
+              />
+            </div>
+            <button
+              class="send-captcha-btn"
+              @click="sendCaptchaCode"
+              :disabled="sendingCaptcha || countdown > 0"
+            >
+              {{ countdown > 0 ? `${countdown}秒后重发` : (sendingCaptcha ? '发送中...' : '获取验证码') }}
+            </button>
           </div>
 
-          <button v-if="qrStatus === 'expired'" class="refresh-qr-btn" @click="refreshQrCode">
-            刷新二维码
+          <div v-if="errorMessage" class="error-message">
+            {{ errorMessage }}
+          </div>
+
+          <button
+            class="login-btn"
+            :class="{ loading }"
+            @click="handleCaptchaLogin"
+            :disabled="loading"
+          >
+            {{ loading ? '登录中...' : '登录' }}
           </button>
         </div>
       </div>
@@ -488,6 +524,38 @@ function goToHome() {
 
 .login-btn:disabled {
   opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.captcha-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.send-captcha-btn {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  bottom: 4px;
+  padding: 0 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.send-captcha-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #5568d3 0%, #653a8a 100%);
+}
+
+.send-captcha-btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 

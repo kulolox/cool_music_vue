@@ -139,6 +139,10 @@ export const usePlayerStore = defineStore('player', () => {
     isPlaying.value = true
   }
 
+  async function playSong(song: Song) {
+    await setSong(song, [song], 0)
+  }
+
   function pause() {
     isPlaying.value = false
   }
@@ -210,6 +214,7 @@ export const usePlayerStore = defineStore('player', () => {
     isUrlExpired,
     play,
     pause,
+    playSong,
     updateTime,
     updateDuration,
     playNext,

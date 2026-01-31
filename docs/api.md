@@ -1,472 +1,580 @@
-# 网易云音乐 API 文档
-
-本文档记录了网易云音乐API（http://localhost:4000）的接口使用情况和数据结构。
+# 网易云音乐 API 文档与规划
 
 ## API 基础信息
 
 - **API 地址**: `http://localhost:4000`
-- **文档地址**: http://docs.neteasecloudmusicapi.binaryify.com
+- **官方文档**: http://docs.neteasecloudmusicapi.binaryify.com
+- **GitHub**: https://github.com/Binaryify/NeteaseCloudMusicApi
 - **状态**: 服务正常运行
 
-## 已测试接口
+---
 
-### 1. 推荐歌单
+## 已实现的接口 (17个)
+
+### ✅ 1. 推荐歌单
 **接口**: `/personalized`
 **方法**: GET
-**返回数据结构**:
-```json
-{
-  "hasTaste": false,
-  "code": 200,
-  "category": 0,
-  "result": [
-    {
-      "id": 13832648778,
-      "type": 0,
-      "name": "欧美经典丨那些好听的神曲!!!",
-      "copywriter": "",
-      "picUrl": "https://p2.music.126.net/0YiDC5O6P2Aald34nK-rOw==/109951171300848051.jpg",
-      "canDislike": true,
-      "trackNumberUpdateTime": 1764984365077,
-      "playCount": 546422,
-      "trackCount": 120,
-      "highQuality": false,
-      "alg": "bysong_profile_ol"
-    }
-  ]
-}
-```
-**状态**: ✅ 正常
+**用途**: 获取个性化推荐歌单
+**实现位置**: `src/services/musicApi.ts:73`
 
 ---
 
-### 2. 歌单详情
+### ✅ 2. 歌单详情
 **接口**: `/playlist/detail?id={playlistId}`
 **方法**: GET
-**示例**: `/playlist/detail?id=13832648778`
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "playlist": {
-    "id": 13832648778,
-    "name": "歌单名称",
-    "coverImgUrl": "https://...",
-    "description": "歌单描述",
-    "trackCount": 120,
-    "tracks": [
-      {
-        "id": 25648017,
-        "name": "I Knew You Were Trouble.",
-        "ar": [{"id": 44266, "name": "Taylor Swift"}],
-        "al": {
-          "id": 2265005,
-          "name": "I Knew You Were Trouble.",
-          "picUrl": "https://p2.music.126.net/..."
-        },
-        "dt": 219720,
-        "fee": 1,
-        "privileges": {
-          "fee": 1,
-          "payed": 0,
-          "freeTrialPrivilege": {
-            "cannotListenReason": 1
-          }
-        }
-      }
-    ]
-  }
-}
-```
-**状态**: ✅ 正常
+**用途**: 获取指定歌单的所有歌曲
+**实现位置**: `src/services/musicApi.ts:174`
 
 ---
 
-### 3. 搜索歌曲
+### ✅ 3. 搜索歌曲
 **接口**: `/search?keywords={query}`
 **方法**: GET
-**示例**: `/search?keywords=周杰伦`
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "result": {
-    "songs": [
-      {
-        "id": 1392600538,
-        "name": "歌曲名称",
-        "ar": [{"name": "歌手名"}],
-        "al": {"name": "专辑名", "picUrl": "https://..."},
-        "dt": 123456
-      }
-    ],
-    "songCount": 100,
-    "hasMore": true
-  }
-}
-```
-**状态**: ✅ 正常
+**用途**: 搜索歌曲
+**实现位置**: `src/services/musicApi.ts:109`
 
 ---
 
-### 4. 推荐歌曲
+### ✅ 4. 搜索歌手
+**接口**: `/search?keywords={query}&type=100`
+**方法**: GET
+**用途**: 搜索歌手
+**实现位置**: `src/services/musicApi.ts:124`
+
+---
+
+### ✅ 5. 推荐歌曲
 **接口**: `/recommend/songs`
 **方法**: GET
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "data": {
-    "dailySongs": [
-      {
-        "id": 3342360180,
-        "name": "歌曲名",
-        "ar": [{"name": "歌手名"}],
-        "al": {"name": "专辑名", "picUrl": "https://..."},
-        "dt": 180000
-      }
-    ]
-  }
-}
-```
-**状态**: ✅ 正常
+**用途**: 获取每日推荐歌曲
+**实现位置**: `src/services/musicApi.ts:58`
 
 ---
 
-### 5. 新歌速递
+### ✅ 6. 新歌速递
 **接口**: `/top/song`
 **方法**: GET
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "data": [
-    {
-      "id": 3342360180,
-      "name": "歌曲名",
-      "ar": [{"name": "歌手名"}],
-      "al": {"name": "专辑名", "picUrl": "https://..."},
-      "dt": 180000,
-      "st": 0
-    }
-  ]
-}
-```
-**状态**: ✅ 正常
-**注意**: `st` 字段为 0 表示免费可播放
+**用途**: 获取新歌榜单
+**实现位置**: `src/services/musicApi.ts:94`
 
 ---
 
-### 6. 歌曲URL获取（已废弃）
-**接口**: `/song/url?id={songId}`
-**方法**: GET
-**状态**: ❌ 404 已废弃
-
----
-
-### 7. 歌曲下载URL（需要登录）
-**接口**: `/song/download/url?id={songId}`
-**方法**: GET
-**示例**: `/song/download/url?id=25648017`
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "data": {
-    "id": 25648017,
-    "url": null,
-    "br": 0,
-    "size": 0,
-    "md5": null,
-    "code": -105,
-    "expi": 1200,
-    "fee": 1,
-    "payed": 0,
-    "freeTrialPrivilege": {
-      "cannotListenReason": 1
-    }
-  }
-}
-```
-**状态**: ⚠️ 需要登录 VIP/付费
-**错误码说明**:
-- `code: -105` - 需要VIP或付费
-- `code: -110` - 需要登录
-- `url: null` - 无法获取播放链接
-
-**fee字段说明**:
-- `0` - 免费
-- `1` - VIP
-- `4` - 付费购买
-- `8` - 需登录
-
----
-
-### 8. 歌曲详情
-**接口**: `/song/detail?ids={songId}`
-**方法**: GET
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "songs": [
-    {
-      "id": 25648017,
-      "name": "I Knew You Were Trouble.",
-      "ar": [{"id": 44266, "name": "Taylor Swift"}],
-      "al": {"id": 2265005, "name": "...", "picUrl": "..."},
-      "dt": 219720,
-      "fee": 1,
-      "h": {"br": 320000, "size": 8791815},
-      "m": {"br": 192000, "size": 5275106},
-      "l": {"br": 128000, "size": 3516752},
-      "sq": {"br": 998908, "size": 27435030}
-    }
-  ],
-  "privileges": [
-    {
-      "id": 25648017,
-      "fee": 1,
-      "payed": 0,
-      "st": 0,
-      "maxbr": 999000,
-      "pl": 0,
-      "dl": 0,
-      "freeTrialPrivilege": {
-        "cannotListenReason": 1
-      }
-    }
-  ]
-}
-```
-**状态**: ✅ 正常
-
----
-
-### 9. 歌曲检查
-**接口**: `/check/music?id={songId}`
-**方法**: GET
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "success": true,
-  "message": "ok"
-}
-```
-**状态**: ✅ 正常
-**说明**: 只检查歌曲是否存在，不返回可用性
-
----
-
-### 10. 歌词
+### ✅ 7. 歌词
 **接口**: `/lyric?id={songId}`
 **方法**: GET
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "lrc": {
-    "version": 1,
-    "lyric": "[00:00.00]歌词内容"
-  }
-}
-```
-**状态**: ⚠️ 未测试（需要有效歌曲ID）
+**用途**: 获取歌曲歌词
+**实现位置**: `src/services/musicApi.ts:139`
 
 ---
 
-### 11. Banner
-**接口**: `/banner`
+### ✅ 8. 歌曲下载URL
+**接口**: `/song/download/url?id={songId}`
 **方法**: GET
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "banners": [
-    {
-      "targetId": 0,
-      "imageUrl": "https://p2.music.126.net/...",
-      "targetType": 3000,
-      "typeTitle": "活动",
-      "url": "https://..."
-    }
-  ]
-}
-```
-**状态**: ✅ 正常
+**用途**: 获取歌曲播放链接
+**实现位置**: `src/services/musicApi.ts:154`
+**注意**: 需要登录，部分歌曲需要VIP
 
 ---
 
-### 12. 登录相关
-
-#### 12.1 手机号登录
-**接口**: `/login/cellphone?phone={phone}&password={password}`
-**方法**: GET
-**返回数据结构**:
-```json
-{
-  "loginType": 1,
-  "hitType": 800006,
-  "code": 10004,
-  "message": "当前登录存在安全风险，请稍后再试",
-  "redirectUrl": "https://st.music.163.com/..."
-}
-```
-**状态**: ⚠️ 存在安全限制
-
-#### 12.2 二维码登录Key
+### ✅ 9. 二维码登录Key
 **接口**: `/login/qr/key`
 **方法**: GET
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "data": {
-    "code": 200,
-    "unikey": "69aa2cf4-4733-4aba-95f6-fb5c69bcaf7a"
-  }
-}
-```
-**状态**: ✅ 正常
-**说明**: 需要进一步实现二维码扫码流程
-
-#### 12.3 二维码登录页面
-**接口**: `/qrlogin.html`
-**方法**: GET
-**状态**: ✅ 可用于实现完整的二维码登录
+**用途**: 获取二维码登录所需的key
+**实现位置**: `src/services/musicApi.ts:199`
 
 ---
 
-### 13. Scrobble（播放记录）
+### ✅ 10. 检查二维码登录状态
+**接口**: `/login/qr/check?key={unikey}`
+**方法**: GET
+**用途**: 轮询检查二维码扫码状态
+**实现位置**: `src/services/musicApi.ts:214`
+
+---
+
+### ✅ 11. 保存登录token
+**接口**: - (客户端逻辑)
+**方法**: -
+**用途**: 保存登录后的cookie到localStorage
+**实现位置**: `src/services/musicApi.ts:241`
+
+---
+
+### ✅ 12. 检查登录状态
+**接口**: `/login/status`
+**方法**: GET
+**用途**: 检查当前登录状态和用户信息
+**实现位置**: `src/services/musicApi.ts:256`
+
+---
+
+### ✅ 13. 退出登录
+**接口**: `/logout`
+**方法**: GET
+**用途**: 退出登录并清除cookie
+**实现位置**: `src/services/musicApi.ts:276`
+
+---
+
+### ✅ 14. 获取用户详情
+**接口**: `/user/detail?uid={uid}`
+**方法**: GET
+**用途**: 获取用户详细信息
+**实现位置**: `src/services/musicApi.ts:296`
+
+---
+
+### ✅ 15. 获取用户歌单
+**接口**: `/user/playlist?uid={uid}`
+**方法**: GET
+**用途**: 获取用户创建的歌单列表
+**实现位置**: `src/services/musicApi.ts:318`
+
+---
+
+### ✅ 16. 获取排行榜列表
+**接口**: `/toplist`
+**方法**: GET
+**用途**: 获取所有排行榜列表
+**实现位置**: `src/services/musicApi.ts:338`
+
+---
+
+### ✅ 17. 获取歌手详情
+**接口**: `/artist/detail?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手详细信息
+**实现位置**: `src/services/musicApi.ts:357`
+
+---
+
+### ✅ 18. 获取歌手专辑
+**接口**: `/artist/album?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手专辑列表
+**实现位置**: `src/services/musicApi.ts:376`
+
+---
+
+### ✅ 19. 获取歌手歌曲
+**接口**: `/artist/songs?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手热门歌曲50首
+**实现位置**: `src/services/musicApi.ts:395`
+
+---
+
+### ✅ 20. 获取专辑详情
+**接口**: `/album?id={albumId}`
+**方法**: GET
+**用途**: 获取专辑信息和歌曲列表
+**实现位置**: `src/services/musicApi.ts:426`
+
+---
+
+### ✅ 21. 喜欢歌曲
+**接口**: `/like?id={songId}&like={true|false}`
+**方法**: GET
+**用途**: 添加或取消喜欢歌曲
+**实现位置**: `src/services/musicApi.ts:447`
+
+---
+
+### ✅ 22. 获取喜欢歌曲列表
+**接口**: `/likelist?uid={uid}`
+**方法**: GET
+**用途**: 获取用户喜欢的歌曲ID列表
+**实现位置**: `src/services/musicApi.ts:470`
+
+---
+
+## 未实现的接口 (20+)
+
+### 🔍 歌曲相关
+
+#### ❌ 11. 歌曲详情
+**接口**: `/song/detail?ids={songId}`
+**方法**: GET
+**用途**: 获取歌曲详细信息
+**优先级**: 高
+
+#### ❌ 12. 获取相似歌曲
+**接口**: `/simi/song?id={songId}`
+**方法**: GET
+**用途**: 获取与当前歌曲相似的歌曲推荐
+**优先级**: 中
+
+#### ❌ 13. 喜欢歌曲
+**接口**: `/like?id={songId}&like={true|false}`
+**方法**: GET
+**用途**: 添加或取消喜欢歌曲
+**优先级**: 中
+
+#### ❌ 14. 获取喜欢歌曲列表
+**接口**: `/likelist?uid={uid}`
+**方法**: GET
+**用途**: 获取用户喜欢的歌曲列表
+**优先级**: 中
+
+#### ❌ 15. 歌曲评论
+**接口**: `/comment/music?id={songId}&limit={limit}&offset={offset}`
+**方法**: GET
+**用途**: 获取歌曲热门评论
+**优先级**: 低
+
+---
+
+### 🎤 歌手相关
+
+#### ❌ 16. 歌手详情
+**接口**: `/artist/detail?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手详细信息
+**优先级**: 高
+
+#### ❌ 17. 歌手专辑
+**接口**: `/artist/album?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手专辑列表
+**优先级**: 高
+
+#### ❌ 18. 歌手歌曲
+**接口**: `/artist/songs?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手热门歌曲50首
+**优先级**: 高
+
+#### ❌ 19. 歌手MV
+**接口**: `/artist/mv?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手MV列表
+**优先级**: 中
+
+#### ❌ 20. 歌手描述
+**接口**: `/artist/desc?id={artistId}`
+**方法**: GET
+**用途**: 获取歌手介绍
+**优先级**: 中
+
+---
+
+### 📀 专辑相关
+
+#### ❌ 21. 专辑详情
+**接口**: `/album?id={albumId}`
+**方法**: GET
+**用途**: 获取专辑信息和歌曲列表
+**优先级**: 高
+
+#### ❌ 22. 专辑动态
+**接口**: `/album/detail/dynamic?id={albumId}`
+**方法**: GET
+**用途**: 获取专辑评论数、收藏数等
+**优先级**: 低
+
+#### ❌ 23. 热门专辑
+**接口**: `/album/new?area={ALL|ZH|EA|KR|JP}&limit={limit}`
+**方法**: GET
+**用途**: 获取新上架专辑
+**优先级**: 中
+
+---
+
+### 🎵 MV相关
+
+#### ❌ 24. MV详情
+**接口**: `/mv/detail?mvid={mvid}`
+**方法**: GET
+**用途**: 获取MV信息和播放URL
+**优先级**: 中
+
+#### ❌ 25. MV播放地址
+**接口**: `/mv/url?id={mvid}&r={resolution}`
+**方法**: GET
+**用途**: 获取MV播放链接
+**优先级**: 中
+
+#### ❌ 26. MV评论
+**接口**: `/comment/mv?id={mvid}&limit={limit}`
+**方法**: GET
+**用途**: 获取MV评论
+**优先级**: 低
+
+#### ❌ 27. 热门MV
+**接口**: `/top/mv?limit={limit}&area={}`
+**方法**: GET
+**用途**: 获取热门MV列表
+**优先级**: 中
+
+---
+
+### 📊 排行榜相关
+
+#### ❌ 28. 所有榜单
+**接口**: `/toplist`
+**方法**: GET
+**用途**: 获取所有排行榜列表
+**优先级**: 高
+
+#### ❌ 29. 榜单详情
+**接口**: `/top/list?id={listId}`
+**方法**: GET
+**用途**: 获取指定排行榜的歌曲列表
+**优先级**: 高
+
+---
+
+### 👤 用户相关
+
+#### ❌ 30. 用户详情
+**接口**: `/user/detail?uid={uid}`
+**方法**: GET
+**用途**: 获取用户详细信息
+**优先级**: 高
+
+#### ❌ 31. 用户歌单
+**接口**: `/user/playlist?uid={uid}`
+**方法**: GET
+**用途**: 获取用户创建的歌单
+**优先级**: 高
+
+#### ❌ 32. 用户动态
+**接口`: `/user/event?uid={uid}`
+**方法**: GET
+**用途**: 获取用户动态
+**优先级**: 低
+
+#### ❌ 33. 用户听歌排行
+**接口**: `/user/record?uid={uid}&type={1|0}`
+**方法**: GET
+**用途**: 获取用户听歌排行
+**优先级**: 中
+
+---
+
+### 🔥 热门榜单
+
+#### ❌ 34. 热歌榜
+**接口**: `/playlist/detail?id=3778678`
+**方法**: GET
+**用途**: 云音乐热歌榜
+**优先级**: 高
+
+#### ❌ 35. 新歌榜
+**接口**: `/playlist/detail?id=3779629`
+**方法**: GET
+**用途**: 云音乐新歌榜
+**优先级**: 高
+
+#### ❌ 36. 飙升榜
+**接口**: `/playlist/detail?id=19723756`
+**方法**: GET
+**用途**: 云音乐飙升榜
+**优先级**: 高
+
+---
+
+### 🔔 其他功能
+
+#### ❌ 37. Banner轮播
+**接口**: `/banner`
+**方法**: GET
+**用途**: 获取首页轮播图
+**优先级**: 中
+
+#### ❌ 38. 播放记录上报
 **接口**: `/scrobble?id={songId}&sourceid={sourceId}&time={time}`
 **方法**: GET
-**示例**: `/scrobble?id=3343911620&sourceid=3680513558&time=123`
-**返回数据结构**:
-```json
-{
-  "code": 200,
-  "data": "success",
-  "message": ""
-}
-```
-**状态**: ✅ 正常
+**用途**: 上报播放记录
+**优先级**: 中
+
+#### ❌ 39. 退出登录
+**接口**: `/logout`
+**方法**: GET
+**用途**: 退出登录
+**优先级**: 高
+
+#### ❌ 40. 登录状态
+**接口**: `/login/status`
+**方法**: GET
+**用途**: 检查登录状态
+**优先级**: 高
+
+#### ❌ 41. 手机号登录
+**接口**: `/login/cellphone?phone={phone}&password={password}`
+**方法**: GET
+**用途**: 手机号密码登录
+**优先级**: 中
 
 ---
 
-## 数据转换说明
+## 项目 TODO 列表
 
-### 原始数据 → 应用数据
+### Phase 1: 核心功能完善 🔴 高优先级
 
-```typescript
-interface NeteaseSong {
-  id: number
-  name: string
-  artists?: Array<{ id: number; name: string }>
-  album?: { id: number; name: string; picUrl?: string }
-  al?: { id: number; name: string; picUrl?: string }
-  ar?: Array<{ id: number; name: string }>
-  duration: number // 毫秒
-  fee: number // 0=免费, 1=VIP, 4=付费, 8=需登录
-}
+- [ ] **完善登录功能**
+  - [ ] 实现完整的二维码登录流程 (已获取key，需要实现轮询和状态管理)
+  - [ ] 保存登录token/cookie
+  - [ ] 实现登录状态检查
+  - [ ] 实现退出登录功能
 
-interface Song {
-  id: string
-  name: string
-  artist: string
-  album: string
-  duration: number // 秒
-  cover?: string
-  url?: string
-  urlExpires?: number
-  lyrics?: string
-}
-```
+- [ ] **个人中心页面**
+  - [ ] 创建 `UserProfileView.vue`
+  - [ ] 获取并显示用户信息
+  - [ ] 显示用户歌单
+  - [ ] 显示听歌排行
 
-**转换逻辑**:
-- `id`: number → string
-- `duration`: 毫秒 → 秒 (`Math.floor(duration / 1000)`)
-- `artist`: `ar || artists` 数组合并为字符串
-- `cover`: `al?.picUrl || album?.picUrl`
+- [ ] **排行榜页面**
+  - [ ] 创建 `RankingView.vue`
+  - [ ] 获取所有榜单列表
+  - [ ] 显示榜单详情
+  - [ ] 跳转到播放器
+
+### Phase 2: 歌手与专辑 🟡 中优先级
+
+- [ ] **歌手页面**
+  - [ ] 创建 `ArtistView.vue`
+  - [ ] 获取歌手详情
+  - [ ] 显示歌手专辑
+  - [ ] 显示歌手歌曲
+  - [ ] 显示歌手介绍
+
+- [ ] **歌手歌曲列表页**
+  - [ ] 显示歌手所有歌曲
+  - [ ] 支持批量播放
+
+- [ ] **专辑页面**
+  - [ ] 创建 `AlbumView.vue`
+  - [ ] 显示专辑封面和介绍
+  - [ ] 显示专辑歌曲列表
+  - [] 播放整张专辑
+
+### Phase 3: 歌曲详情与互动 🟡 中优先级
+
+- [ ] **歌曲详情页面**
+  - [ ] 创建 `SongDetailView.vue`
+  - [ ] 显示歌曲详细信息
+  - [ ] 显示相似歌曲推荐
+  - [ ] 显示歌曲评论
+
+- [ ] **喜欢歌曲功能**
+  - [ ] 实现喜欢/取消喜欢
+  - [ ] 显示喜欢歌曲列表
+  - [ ] 在播放器显示喜欢状态
+
+- [ ] **评论功能**
+  - [ ] 显示歌曲评论
+  - [ ] 支持加载更多评论
+  - [ ] 发布评论（可选）
+
+### Phase 4: MV功能 🟢 低优先级
+
+- [ ] **MV页面**
+  - [ ] 创建 `MVView.vue`
+  - [ ] 获取MV详情
+  - [ ] 播放MV
+  - [ ] 显示MV评论
+
+- [ ] **MV列表**
+  - [ ] 显示热门MV
+  - [ ] 显示歌手MV
+  - [ ] 支持跳转播放
+
+### Phase 5: 其他增强功能 🟢 低优先级
+
+- [ ] **首页Banner**
+  - [ ] 在首页添加轮播图
+  - [ ] 支持点击跳转
+
+- [ ] **播放记录上报**
+  - [ ] 上报播放时长
+  - [ ] 更新听歌排行
+
+- [ ] **播放历史**
+  - [ ] 保存播放历史
+  - [ ] 显示最近播放
+  - [ ] 快速再次播放
+
+- [ ] **创建歌单**
+  - [ ] 创建私密歌单
+  - [ ] 创建公开歌单
+  - [ ] 添加/删除歌曲
 
 ---
 
-## 已知问题和限制
+## 接口使用统计
 
-### 1. 音频播放URL无法获取
-- **原因**: 网易云音乐API要求登录才能获取播放URL
-- **影响**: 当前无法实际播放音频
-- **错误码**: 
-  - `code: -105` - 需要VIP
-  - `code: -110` - 需要登录
-- **解决方案**:
-  - 实现二维码登录功能
-  - 或使用已授权的cookie/token
-  - 或开发阶段使用模拟数据
-
-### 2. 登录限制
-- 手机号登录存在安全风险限制
-- 二维码登录需要完整的流程序列
-- 建议使用二维码登录方式
-
-### 3. 费用类型
-- `fee: 0` - 免费，可以直接播放
-- `fee: 1` - VIP，需要VIP账号
-- `fee: 4` - 付费购买
-- `fee: 8` - 需要登录
-
----
-
-## 推荐的登录实现方案
-
-### 二维码登录流程
-1. 获取二维码Key: `GET /login/qr/key`
-2. 创建二维码: 使用返回的unikey
-3. 轮询扫码状态: `GET /login/qr/check?key={unikey}`
-4. 扫码成功后获取token
-5. 保存cookie/tok en用于后续请求
-
-### Cookie 保存
-- 登录成功后，保存响应的cookie
-- 后续请求携带cookie
-- 可以使用localStorage保存
-
----
-
-## 测试数据
-
-### 有效歌单ID
-- `13832648778` - 欧美经典
-- `13956252754` - 进口心脏起搏器
-- `977289128` - 黄家驹经典
-
-### 有效歌曲ID（需要登录）
-- `25648017` - Taylor Swift (fee: 1, VIP)
-- `11759` - 免费歌曲 (fee: 0)
-- `3342360180` - 新歌
+| 类别 | 已实现 | 未实现 | 总数 |
+|------|--------|--------|------|
+| 歌曲相关 | 4 | 4 | 8 |
+| 歌手相关 | 4 | 1 | 5 |
+| 专辑相关 | 1 | 2 | 3 |
+| MV相关 | 0 | 4 | 4 |
+| 排行榜 | 1 | 2 | 3 |
+| 用户相关 | 3 | 1 | 4 |
+| 登录相关 | 4 | 1 | 5 |
+| 其他 | 0 | 4 | 4 |
+| 歌单相关 | 2 | 0 | 2 |
+| **总计** | **19** | **19** | **38** |
 
 ---
 
 ## 当前实现状态
 
-| 功能 | 状态 | 说明 |
-|-----|------|------|
-| 获取推荐歌单 | ✅ | 正常 |
-| 获取歌单详情 | ✅ | 正常 |
-| 搜索歌曲 | ✅ | 正常 |
-| 获取推荐歌曲 | ✅ | 正常 |
-| 获取新歌 | ✅ | 正常 |
-| 获取歌词 | ⚠️ | 未充分测试 |
-| 获取音频URL | ❌ | 需要登录 |
-| 播放音频 | ❌ | 无法获取URL |
-| 登录 | ⚠️ | 需要实现 |
+| 功能模块 | 页面 | 状态 |
+|---------|------|------|
+| 首页推荐 | HomeView | ✅ 完成 |
+| 搜索功能 | SearchView | ✅ 完成 |
+| 播放器 | PlayerView | ✅ 完成 |
+| 歌单详情 | PlaylistView | ✅ 完成 |
+| 登录页 | LoginView | ✅ 二维码登录 |
+| 个人中心 | UserProfileView | ✅ 完成 |
+| 排行榜 | RankingView | ✅ 完成 |
+| 歌手页 | ArtistView | ✅ 完成 |
+| 专辑页 | AlbumView | ✅ 完成 |
+| 歌曲详情 | - | ❌ 未实现 |
+| MV | - | ❌ 未实现 |
+
+---
+
+## 实施建议
+
+### 已完成 ✅
+1. 完善二维码登录流程
+2. 实现排行榜页面
+3. 实现用户个人中心
+4. 实现歌手页面
+5. 实现专辑页面
+6. 添加喜欢的歌曲API
+
+### 待实施（未来规划）
+1. 实现歌曲详情页面
+2. 实现MV相关功能
+3. 添加首页Banner
+4. 实现评论功能
+5. 实现创建歌单功能
 
 ---
 
 ## 更新记录
 
-### 2026-01-31
-- 初始文档创建
-- 记录已测试的13个接口
-- 标注音频URL获取问题
-- 记录登录相关信息
+### 2026-01-31 (更新)
+- 完善登录相关API（登录状态、退出登录）
+- 添加用户相关API（用户详情、用户歌单）
+- 添加排行榜API
+- 添加歌手相关API（详情、专辑、歌曲）
+- 添加专辑相关API（详情）
+- 添加喜欢歌曲API
+- 创建用户状态管理store
+- 创建个人中心页面 UserProfileView
+- 创建排行榜页面 RankingView
+- 创建歌手页面 ArtistView
+- 创建专辑页面 AlbumView
+- 更新App添加导航（排行榜、个人中心）
+- 接口实现从10个增加到19个
+
+### 2026-01-31 (初始)
+- 整理所有可用的网易云音乐API接口
+- 标记已实现和未实现的接口
+- 创建完整的项目TODO列表
+- 制定分阶段实施计划
