@@ -36,10 +36,8 @@ function playSong(song: Song) {
   router.push(`/player/${song.id}`)
 }
 
-function playPlaylist(playlist: Playlist) {
-  if (playlist.songs.length > 0) {
-    playerStore.setSong(playlist.songs[0]!, playlist.songs)
-  }
+function viewPlaylist(playlist: Playlist) {
+  router.push(`/playlist/${playlist.id}`)
 }
 </script>
 
@@ -54,7 +52,7 @@ function playPlaylist(playlist: Playlist) {
             v-for="playlist in playlists"
             :key="playlist.id"
             class="playlist-card"
-            @click="playPlaylist(playlist)"
+            @click="viewPlaylist(playlist)"
           >
             <img :src="playlist.cover" alt="cover" class="playlist-cover" />
             <div class="playlist-info">
@@ -286,22 +284,28 @@ function playPlaylist(playlist: Playlist) {
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  backdrop-filter: blur(20px);
+  color: rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   padding: 0;
-}
 
-.play-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  transform: scale(1.05);
-}
+  &:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: scale(1.06);
+  }
 
-.play-btn:active {
-  transform: scale(0.95);
+  &:active {
+    transform: scale(0.94);
+  }
+
+  :deep(svg) {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .new-songs-grid {

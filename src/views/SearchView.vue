@@ -293,20 +293,30 @@ function clearSearch() {
 .play-btn {
   width: 36px;
   height: 36px;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  color: rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.3s ease;
-}
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
-.play-btn:hover {
-  background: rgba(102, 126, 234, 0.3);
-  border-color: rgba(102, 126, 234, 0.5);
+  &:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: scale(1.06);
+  }
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  :deep(svg) {
+    width: 16px;
+    height: 16px;
+  }
 }
 
 .empty-state {

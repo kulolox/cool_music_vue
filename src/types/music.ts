@@ -6,6 +6,7 @@ export interface Song {
   duration: number
   cover?: string
   url?: string
+  urlExpires?: number
   lyrics?: string
 }
 

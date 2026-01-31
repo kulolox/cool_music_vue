@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterView, useRouter, useRoute } from 'vue-router'
-import { Search, VideoPlay, VideoPause } from '@element-plus/icons-vue'
+import { Search, User as UserIcon } from '@element-plus/icons-vue'
+import MiniPlayer from './components/MiniPlayer.vue'
 import { usePlayerStore } from './stores/player'
+import { musicApi } from './services/musicApi'
 
 const router = useRouter()
 const route = useRoute()
@@ -10,35 +12,45 @@ const playerStore = usePlayerStore()
 const searchQuery = ref('')
 const audioRef = ref<HTMLAudioElement | null>(null)
 
+// 路由状态判断
 const isPlayerPage = computed(() => route.name === 'player')
+const showHeader = computed(() => route.name === 'home')
+const isLoginPage = computed(() => route.name === 'login')
+const isLoggedIn = computed(() => !!musicApi.getCookie())
 
+// 播放音频并处理URL过期
 async function playAudio() {
-  if (audioRef.value) {
-    try {
-      await audioRef.value.play()
-    } catch (error) {
-      console.error('Failed to play:', error)
+  if (!audioRef.value) return
+  
+  if (playerStore.isUrlExpired()) {
+    console.log('URL expired, reloading before play...')
+    const reloaded = await playerStore.reloadSongUrl()
+    if (!reloaded) {
+      console.error('Failed to reload expired URL')
       playerStore.pause()
+      return
     }
   }
-}
-
-function togglePlay() {
-  if (playerStore.isPlaying) {
+  
+  try {
+    await audioRef.value.play()
+  } catch (error) {
+    console.error('Failed to play:', error)
     playerStore.pause()
-  } else {
-    playerStore.play()
   }
 }
 
+// 导航到搜索页
 function handleSearch() {
-  if (searchQuery.value.trim()) {
-    router.push(`/search`)
-  } else {
-    router.push('/search')
-  }
+  router.push('/search')
 }
 
+// 导航到登录页
+function handleLogin() {
+  router.push('/login')
+}
+
+// 监听歌曲URL变化并自动播放
 watch(
   () => playerStore.currentSong?.url,
   (newUrl) => {
@@ -64,14 +76,13 @@ watch(
   { immediate: true }
 )
 
+// 监听播放状态变化
 watch(
   () => playerStore.isPlaying,
   (isPlaying) => {
     if (audioRef.value) {
       if (isPlaying) {
-        if (audioRef.value.readyState >= audioRef.value.HAVE_CURRENT_DATA) {
-          playAudio()
-        }
+        playAudio()
       } else {
         audioRef.value.pause()
       }
@@ -79,6 +90,24 @@ watch(
   }
 )
 
+// 监听路由变化，恢复播放状态
+watch(
+  () => route.name,
+  () => {
+    const tryResumePlayback = (attempts = 0) => {
+      if (playerStore.isPlaying && audioRef.value && audioRef.value.paused && audioRef.value.src) {
+        playAudio().catch((error) => {
+          if (attempts < 3) {
+            setTimeout(() => tryResumePlayback(attempts + 1), 100)
+          }
+        })
+      }
+    }
+    setTimeout(() => tryResumePlayback(), 50)
+  }
+)
+
+// 监听当前播放时间，同步到store
 watch(
   () => playerStore.currentTime,
   (newTime) => {
@@ -88,6 +117,7 @@ watch(
   }
 )
 
+// 音频事件处理函数
 function handleTimeUpdate() {
   if (audioRef.value) {
     playerStore.updateTime(audioRef.value.currentTime)
@@ -104,8 +134,18 @@ function handleEnded() {
   playerStore.playNext()
 }
 
-function handleError() {
-  playerStore.setError('播放失败，音频源不可用')
+async function handleError() {
+  const wasPlaying = playerStore.isPlaying
+  
+  if (playerStore.isUrlExpired()) {
+    console.log('URL expired, reloading...')
+    const reloaded = await playerStore.reloadSongUrl()
+    if (reloaded && wasPlaying) {
+      playerStore.play()
+    }
+  } else {
+    playerStore.setError('播放失败，音频源不可用')
+  }
 }
 
 const timeUpdateHandler = handleTimeUpdate
@@ -113,15 +153,21 @@ const loadedMetadataHandler = handleLoadedMetadata
 const endedHandler = handleEnded
 const errorHandler = handleError
 
+// 挂载后绑定音频事件
 onMounted(() => {
   if (audioRef.value) {
     audioRef.value.addEventListener('timeupdate', timeUpdateHandler)
     audioRef.value.addEventListener('loadedmetadata', loadedMetadataHandler)
     audioRef.value.addEventListener('ended', endedHandler)
     audioRef.value.addEventListener('error', errorHandler)
+    
+    if (playerStore.isPlaying && audioRef.value.src && audioRef.value.paused) {
+      playAudio()
+    }
   }
 })
 
+// 卸载前移除事件监听
 onBeforeUnmount(() => {
   if (audioRef.value) {
     audioRef.value.removeEventListener('timeupdate', timeUpdateHandler)
@@ -136,11 +182,17 @@ onBeforeUnmount(() => {
   <div class="app">
     <audio ref="audioRef" style="display: none"></audio>
     <div class="main-content">
-      <header v-if="!isPlayerPage" class="header">
+      <header v-if="showHeader" class="header">
         <h1 class="logo">Music</h1>
-        <div class="search-box" @click="handleSearch">
-          <Search class="search-icon" />
-          <span class="search-placeholder">搜索歌曲、歌手...</span>
+        <div class="header-actions">
+          <div class="search-box" @click="handleSearch">
+            <Search class="search-icon" />
+            <span class="search-placeholder">搜索歌曲、歌手...</span>
+          </div>
+          <button class="login-btn" v-if="!isLoggedIn" @click="handleLogin">
+            <UserIcon />
+            <span>登录</span>
+          </button>
         </div>
       </header>
       <RouterView v-slot="{ Component }">
@@ -149,18 +201,7 @@ onBeforeUnmount(() => {
         </transition>
       </RouterView>
     </div>
-    <div v-if="playerStore.hasSong && !isPlayerPage" class="mini-player">
-      <img :src="playerStore.currentSong?.cover" alt="cover" class="mini-cover" @click="router.push(`/player/${playerStore.currentSong?.id}`)" />
-      <div class="mini-info" @click="router.push(`/player/${playerStore.currentSong?.id}`)">
-        <div class="mini-title">{{ playerStore.currentSong?.name }}</div>
-        <div class="mini-artist">{{ playerStore.currentSong?.artist }}</div>
-      </div>
-      <button class="mini-play-btn" @click.stop="togglePlay">
-        <VideoPause v-if="playerStore.isPlaying" />
-        <VideoPlay v-else />
-      </button>
-      <div class="mini-progress" :style="{ width: playerStore.progress + '%' }"></div>
-    </div>
+    <MiniPlayer v-if="!isPlayerPage && !isLoginPage" />
   </div>
 </template>
 
@@ -197,6 +238,12 @@ body {
   z-index: 100;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .logo {
   font-size: 20px;
   font-weight: 600;
@@ -207,8 +254,7 @@ body {
 }
 
 .search-box {
-  flex: 1;
-  margin-left: 12px;
+  max-width: 280px;
   padding: 9px 13px;
   background: rgba(0, 0, 0, 0.15);
   border-radius: 12px;
@@ -238,98 +284,35 @@ body {
   color: rgba(255, 255, 255, 0.5);
 }
 
-.search-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  border: none;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.search-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  transform: scale(1.1);
-}
-
-.mini-player {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 480px;
-  padding: 12px 20px;
-  background: rgba(26, 26, 46, 0.95);
-  backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 1000;
-}
-
-.mini-cover {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  object-fit: cover;
-}
-
-.mini-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.mini-play-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: none;
+.login-btn {
+  padding: 9px 16px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 12px;
   color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
-  z-index: 10;
-
-  :deep(svg) {
-    width: 20px;
-    height: 20px;
-    margin-left: 1px;
-  }
-}
-
-.mini-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
 }
 
-.mini-artist {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.6);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.login-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
 }
 
-.mini-progress {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: linear-gradient(90deg, #667eea, #764ba2);
+.login-btn:active {
+  transform: scale(0.98);
+}
+
+.login-btn :deep(svg) {
+  width: 16px;
+  height: 16px;
 }
 
 .fade-enter-active,

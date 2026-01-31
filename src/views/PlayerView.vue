@@ -10,15 +10,18 @@ const router = useRouter()
 const route = useRoute()
 const playerStore = usePlayerStore()
 
+// 歌词相关状态
 const lyrics = ref<string[]>([])
 const lyricTimes = ref<number[]>([])
 const currentLyricIndex = ref(0)
 const lyricsContainerRef = ref<HTMLDivElement | null>(null)
 const showLyrics = ref(true)
 
+// 进度条拖拽状态
 const isDragging = ref(false)
 const progressValue = ref(0)
 
+// 格式化时间显示 (秒 -> mm:ss)
 const formatTime = (seconds: number) => {
   const mins = Math.floor(seconds / 60)
   const secs = Math.floor(seconds % 60)
@@ -34,6 +37,7 @@ const progressBackground = computed(() => {
   return `linear-gradient(90deg, #667eea 0%, #667eea ${progress}%, rgba(255,255,255,0.2) ${progress}%, rgba(255,255,255,0.2) 100%)`
 })
 
+// 根据播放时间高亮对应歌词
 watch(
   () => playerStore.currentTime,
   (currentTime) => {
@@ -54,6 +58,7 @@ watch(
   }
 )
 
+// 加载歌曲歌词
 async function loadLyrics() {
   if (playerStore.currentSong) {
     try {
@@ -69,6 +74,7 @@ async function loadLyrics() {
   }
 }
 
+// 解析歌词文本和时间标签
 function parseLyrics(text: string): { text: string[], times: number[] } {
   const lines = text.split('\n')
   const parsedLyrics: string[] = []
@@ -93,6 +99,7 @@ function parseLyrics(text: string): { text: string[], times: number[] } {
   return { text: parsedLyrics, times: parsedTimes }
 }
 
+// 处理进度条拖拽
 function handleSeek(event: Event) {
   const target = event.target as HTMLInputElement
   progressValue.value = parseFloat(target.value)
@@ -110,6 +117,7 @@ function handleSeekEnd() {
   isDragging.value = false
 }
 
+// 播放控制
 async function togglePlay() {
   if (playerStore.isPlaying) {
     playerStore.pause()
@@ -126,6 +134,7 @@ function handlePrev() {
   playerStore.playPrev()
 }
 
+// 滚动到当前歌词
 function scrollToLyric(index: number) {
   if (lyricsContainerRef.value && lyrics.value.length > 0) {
     const lyricElements = lyricsContainerRef.value.querySelectorAll('.lyric-line')
@@ -142,10 +151,12 @@ function scrollToLyric(index: number) {
   }
 }
 
+// 切换显示封面/歌词
 function toggleView() {
   showLyrics.value = !showLyrics.value
 }
 
+// 监听歌曲变化，加载新歌词
 watch(
   () => playerStore.currentSong,
   async (newSong) => {
@@ -156,6 +167,7 @@ watch(
   { immediate: true }
 )
 
+// 监听歌词索引变化，自动滚动
 watch(currentLyricIndex, (index) => {
   scrollToLyric(index)
 })
@@ -267,21 +279,31 @@ watch(currentLyricIndex, (index) => {
   z-index: 100;
 
   .back-btn {
-    width: 40px;
+    width: 36px;
     height: 40px;
-    border-radius: 20px;
+    border-radius: 12px;
     border: none;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.2);
-      transform: scale(1.1);
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(1.05);
+    }
+
+    &:active {
+      transform: scale(0.95);
+    }
+
+    :deep(svg) {
+      width: 18px;
+      height: 18px;
     }
   }
 
@@ -309,26 +331,31 @@ watch(currentLyricIndex, (index) => {
   }
 
   .toggle-btn {
-    width: 40px;
+    width: 36px;
     height: 40px;
-    border-radius: 20px;
+    border-radius: 12px;
     border: none;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(20px);
     color: #fff;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
     &:hover {
-      background: rgba(255, 255, 255, 0.2);
-      transform: scale(1.1);
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(1.05);
+    }
+
+    &:active {
+      transform: scale(0.95);
     }
 
     :deep(svg) {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
     }
   }
 }
@@ -535,8 +562,8 @@ watch(currentLyricIndex, (index) => {
 }
 
 .play-btn {
-  width: 72px;
-  height: 72px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
   border: none;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -545,55 +572,54 @@ watch(currentLyricIndex, (index) => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4),
-              0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5),
+              0 3px 10px rgba(0, 0, 0, 0.3);
 
   &:hover {
-    transform: scale(1.05);
-    box-shadow: 0 12px 32px rgba(102, 126, 234, 0.5),
-                0 6px 16px rgba(0, 0, 0, 0.35);
+    transform: scale(1.06);
+    box-shadow: 0 8px 28px rgba(102, 126, 234, 0.6),
+                0 4px 14px rgba(0, 0, 0, 0.35);
   }
 
   &:active {
-    transform: scale(0.95);
+    transform: scale(0.94);
   }
 
   :deep(svg) {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     margin-left: 2px;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
   }
 }
 
 .control-btn {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(30, 30, 50, 0.6);
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(20px);
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
   &:hover {
-    background: rgba(50, 50, 80, 0.7);
-    border-color: rgba(255, 255, 255, 0.2);
-    transform: scale(1.08);
+    background: rgba(255, 255, 255, 0.15);
+    transform: scale(1.06);
   }
 
   &:active {
-    transform: scale(0.92);
+    transform: scale(0.94);
   }
 
   :deep(svg) {
-    width: 28px;
-    height: 28px;
+    width: 22px;
+    height: 22px;
   }
 }
 </style>

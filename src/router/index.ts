@@ -19,6 +19,16 @@ const router = createRouter({
       name: 'player',
       component: () => import('../views/PlayerView.vue'),
     },
+    {
+      path: '/playlist/:id',
+      name: 'playlist',
+      component: () => import('../views/PlaylistView.vue'),
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('../views/LoginView.vue'),
+    },
   ],
 })
 
