@@ -40,3 +40,14 @@ npm run dev
 ```sh
 npm run build
 ```
+
+## 预览
+<img width="683" height="1477" alt="image" src="https://github.com/user-attachments/assets/47d1da04-84af-4fff-a870-03d432088d60" />
+
+<img width="683" height="1477" alt="image" src="https://github.com/user-attachments/assets/3c22d148-65ba-4fd8-a142-fb12a017d5aa" />
+
+<img width="683" height="1477" alt="image" src="https://github.com/user-attachments/assets/d48edefc-6416-4164-b2cd-beef86003654" />
+
+<img width="683" height="1477" alt="image" src="https://github.com/user-attachments/assets/fb0fd30e-6fc7-4af9-9be5-1073e44e1752" />
+
+
