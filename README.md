@@ -2,6 +2,15 @@
 
 This template should help get you started developing with Vue 3 in Vite.
 
+## 预览（部分页面）
+<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/47d1da04-84af-4fff-a870-03d432088d60" />
+
+<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/3c22d148-65ba-4fd8-a142-fb12a017d5aa" />
+
+<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/d48edefc-6416-4164-b2cd-beef86003654" />
+
+<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/fb0fd30e-6fc7-4af9-9be5-1073e44e1752" />
+
 ## Recommended IDE Setup
 
 [VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
@@ -41,13 +50,6 @@ npm run dev
 npm run build
 ```
 
-## 预览
-<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/47d1da04-84af-4fff-a870-03d432088d60" />
 
-<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/3c22d148-65ba-4fd8-a142-fb12a017d5aa" />
-
-<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/d48edefc-6416-4164-b2cd-beef86003654" />
-
-<img width="300" height="650" alt="image" src="https://github.com/user-attachments/assets/fb0fd30e-6fc7-4af9-9be5-1073e44e1752" />
 
 
